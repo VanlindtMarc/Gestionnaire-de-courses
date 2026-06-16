@@ -1,192 +1,174 @@
-# 🛒 Liste de courses partagée
+# 🛒 Ma Liste de Courses
 
-Application web simple pour gérer une liste de courses partagée sur le réseau local.
-Chaque ordinateur du réseau peut ajouter, modifier et supprimer des articles en temps quasi réel.
+> L'appli maligne qui gère **vos courses** *et* **vos placards**, en famille, depuis n'importe quel appareil. 🥕🧀🍫
 
-## Caractéristiques
+---
 
-- **Sans dépendance à installer** : utilise uniquement Node.js et SQLite (intégré à Node ≥ 22.5).
-- Ajout / modification / suppression d'articles par n'importe quel poste du réseau.
-- Réglage de la **quantité** (boutons + / − ou saisie directe).
-- **Mesure par unité** optionnelle : un nombre + une unité de poids ou de volume
-  (mg, cg, g, kg, ml, cl, dl, L). Affichage : *500 g*, *1 L*, ou *2 × 1 L* si quantité > 1.
-- **Prix** (€) par article, éditable, affiché **à droite de chaque article** dans la colonne
-  principale (avec le sous-total *prix × quantité* si quantité > 1). Le prix **n'apparaît pas**
-  par article dans le Markdown : le titre du fichier indique seulement le **montant moyen attendu**
-  (`Nom de la liste - Montant moyen auquel s'attendre : 12,30 €`, somme des prix × quantités).
-  Le prix se saisit à la main ; il n'est **récupéré par l'import de lien** que sur les sites qui
-  l'exposent en clair (ni Delhaize ni Colruyt, voir Scrapers).
-- Case « pris » pour cocher les articles au fur et à mesure.
-- **Réserve / garde-manger** : mettre un produit à **quantité 0** le garde dans le catalogue
-  (pour le réactiver plus tard) mais l'**exclut de la liste de courses** (aperçu et fichier exporté).
-  Badge « 🗄️ réserve » sur ces produits ; bouton pour masquer/afficher la réserve.
-- **Remise à zéro** : bouton (barre du bas) qui remet toutes les quantités à 0 d'un coup
-  — pratique après les courses. Les produits passent en réserve sans être supprimés.
-- **Articles cochés affichés automatiquement** : les articles cochés (`- [x]`) dans le fichier
-  apparaissent **barrés (☑) dans l'aperçu**, chargés au démarrage et **rafraîchis automatiquement**
-  dès que le fichier change (voir « Détection des modifications externes »). Plus besoin de bouton dédié.
-- **Retirer les articles pris** : bouton (barre du bas) qui **relit le fichier Markdown**
-  (celui synchronisé par Nextcloud) et retire de la liste tous les articles que vous avez
-  cochés (`- [x]`) pendant les courses — ils repassent en réserve. Le reste à acheter demeure.
-- **Import depuis un lien produit** : collez l'URL d'un article (Delhaize, Colruyt, ou tout site
-  exposant les balises Open Graph / JSON-LD) dans la zone d'ajout puis cliquez **Importer** :
-  le **nom** et l'**image** du produit sont récupérés (côté serveur) et pré-remplissent le formulaire.
-  Si un **magasin** du même nom existe, il est présélectionné. Il reste à régler la quantité et **Ajouter**.
-- **Scrapers personnalisés** (bouton 🧲) : par défaut l'import lit les balises **Open Graph** et
-  **JSON-LD** (générique, sans configuration). Pour un site précis, ajoutez un scraper : un **domaine**
-  (ex. `delhaize.be`) et des **règles** d'extraction du nom et de l'image. Une règle peut être
-  `og:title`, `meta:NOM`, `jsonld:Product.name` (chemin pointé, `.last` pour un tableau),
-  `breadcrumb:last`, `title`, ou `regex:MOTIF` ; plusieurs essais avec `||`
-  (ex. `jsonld:Product.name || og:title`). On peut aussi extraire le **prix** (règle Prix). Un champ
-  vide retombe sur le générique. Bouton **Tester** pour vérifier un lien. Un scraper désactivé n'est
-  pas utilisé.
-  Note sur le prix : **Delhaize** et **Colruyt** n'exposent pas le vrai prix dans la page
-  (il est chargé ensuite en JavaScript, propre au magasin) — le prix est donc **à saisir à la main**
-  pour ces sites. Le scraping ne récupère le prix que sur les sites qui le publient en JSON-LD
-  (`Product.offers.price`) ou en balise meta (`product:price:amount` / `og:price:amount`).
-- **Bookmarklet « Ajouter à ma liste »** (dans 🧲 Scrapers) : pour récupérer le **vrai prix** de
-  Delhaize/Colruyt, glissez le bouton dans la barre de favoris de votre navigateur. Sur une page
-  produit (où votre navigateur affiche le vrai prix), un clic envoie **nom + prix + image** à
-  l'appli, qui pré-remplit le formulaire d'ajout (vous vérifiez puis « Ajouter »). Le bouton
-  intègre l'adresse de votre appli ; la détection du prix lit le montant affiché sur la page.
-- **Import d'image** redimensionnée automatiquement (≤ 500 px, JPEG compressé) côté navigateur.
-  **Survol** d'une vignette → aperçu agrandi (cadre max 512×512) qui suit le curseur.
-- **Magasins** (bouton 🏪) avec icône, assignables à chaque article.
-- **Catégories en arbre** (bouton 📁) : groupes et sous-groupes à profondeur libre
-  (ex. *Bières › Bières spéciales › Trappistes*) pour ranger et retrouver les articles.
-  La liste est affichée groupée par catégorie (sections repliables) avec une **recherche**.
-  Les catégories peuvent être triées **automatiquement (A→Z)** ou **manuellement par glisser-déposer**
-  (poignée ⠿ : déposer entre deux lignes = réordonner, sur une ligne = en faire une sous-catégorie).
-  On peut leur attribuer une **couleur** (les sous-catégories en héritent) : les sections de la
-  liste se colorent (point + bordure). Bouton 🚫 pour retirer la couleur.
-  Chaque catégorie peut afficher un **liseré** (contour) sur son texte : une case **Liseré**
-  active/désactive le contour, et un sélecteur en choisit la **couleur** (utile pour rester lisible
-  avec une couleur claire sur fond blanc).
-- Les **listes déroulantes** (magasins, catégories) sont triées **par ordre alphabétique**.
-- **Mini-listes** (colonne de gauche 📋) : de petites listes-recettes/presets. Le bouton **➕**
-  enregistre la **liste en cours** (produits à quantité > 0) sous un nom demandé sur le moment,
-  avec trois choix : **Confirmer** (garde la liste en cours), **Confirmer et effacer** (vide ensuite
-  la liste de courses) ou **Annuler**. **Double-cliquez** une mini-liste pour **ajouter** (cumul)
-  ses quantités à la liste en cours — ex. *Bolognaise* ajoute 1× HE Bolognaise et 4× passata.
-  Chaque mini-liste a des boutons pour l'**écraser** (💾) avec la liste en cours, la **renommer** (✏️),
-  ajouter des **notes** (📝, éditeur WYSIWYG à **deux zones** : une *note générale* qui reste dans
-  l'appli, et une zone *« à ajouter à la description »* qui, **quand on applique la mini-liste**, est
-  ajoutée à la **description de la liste active** — donc au Markdown — si elle n'est pas vide, sans
-  doublonner), mettre une **image de fond** (🖼️) ou la **supprimer** (🗑️). Les mini-listes sont
-  **réordonnables** par glisser-déposer (poignée ⠿). Contrairement aux *Listes enregistrées* (🔖) qui **remplacent** les
-  quantités, les mini-listes les **additionnent**.
-- **Listes enregistrées** (bouton 🔖) : enregistrez les quantités actuelles sous un nom
-  (ex. « Semaine type », « BBQ ») et **rechargez-les** plus tard. Charger une liste remplace
-  les quantités en cours ; les produits restent dans le catalogue. Possibilité d'écraser/supprimer.
-  Chaque liste peut aussi recevoir une **couleur principale** : quand la liste est active, l'interface
-  se recolore (dégradé de l'en-tête, boutons) à partir de cette couleur. Bouton 🚫 pour revenir au vert.
-  Chaque liste peut avoir une **description** : bouton 📝 à côté du nom (en haut à gauche) → éditeur
-  **WYSIWYG** (gras, italique, titres, listes, liens) à **deux zones** : une **description principale**
-  (conservée) et des **compléments** alimentés par les mini-listes et **effacés à la remise à zéro**.
-  Les deux sont enregistrées en **Markdown**, placées **en haut** du fichier généré (sous le titre) et
-  dans l'aperçu.
-  Chaque liste peut pointer vers **son propre fichier Markdown** : la liste **chargée** devient
-  « active » et c'est son fichier qui est utilisé pour Sauver / Retirer les pris
-  (sinon le fichier par défaut de ⚙️ Paramètres). Le titre du `.md` reprend le nom de la liste.
-  **Quand une liste est active, toute modification (ajout, suppression, quantité, remise à zéro,
-  retrait des pris) est enregistrée automatiquement** dans cette liste — pas besoin de « écraser ».
-- **Filtre par magasin** et **recherche** dans la barre d'outils de la liste.
-- **Deux vues** (bouton 📂 / ↕️) : *Par catégorie* (groupée, repliable, articles triés A→Z) ou *À plat*.
-  En vue à plat, un menu de tri : **manuel** (glisser-déposer par la poignée ⠿ pour l'ordre du fichier),
-  **nom (A→Z)**, **magasin** ou **catégorie**.
-- **Aperçu Markdown en direct** dans un panneau de droite **redimensionnable** (glisser la poignée ;
-  bouton 👁️ pour le masquer). La liste finale reste **plate, par produit**.
-- **Export Markdown** vers un dossier Nextcloud local, avec les images dans un sous-dossier `images/`.
-- Synchronisation automatique entre postes (rafraîchissement toutes les 5 s).
-- **Détection des modifications externes du fichier** : l'appli surveille la date de modification
-  du `.md` (toutes les 8 s ; via WebDAV si activé, sinon en local). Si tu coches des articles depuis
-  ton téléphone (app Notes), l'appli **recharge automatiquement** les « pris » et rafraîchit l'aperçu.
+## 👋 C'est quoi, en deux phrases ?
 
-## Démarrage
+Imaginez un grand **catalogue de tous les produits que vous achetez d'habitude** (avec photo, prix, magasin…). À partir de ce catalogue, vous composez vos **listes de courses** en un clic, vous suivez ce que vous avez **dans vos armoires**, et tout le monde à la maison voit **la même chose en temps réel**. ✨
 
-1. Double-cliquez sur **`Demarrer-serveur.bat`** (ou lancez `node server.js` dans un terminal).
-2. Le terminal affiche les adresses d'accès, par ex. :
-   ```
-   Local   : http://localhost:8080
-   Réseau  : http://192.168.1.20:8080
-   ```
-3. Sur les autres ordinateurs du réseau, ouvrez l'adresse `Réseau` dans un navigateur.
+Pas de bouton « Sauvegarder » : **tout est enregistré automatiquement**, tout le temps. 💾
 
-> ⚠️ Au premier accès réseau, le **pare-feu Windows** peut demander une autorisation
-> pour Node.js : cliquez sur « Autoriser l'accès » (réseaux privés).
+---
 
-## Configuration de l'export Nextcloud
+## 🖥️ L'écran en un coup d'œil
 
-1. Cliquez sur l'icône ⚙️ en haut à droite.
-2. Renseignez le **dossier d'export** : un chemin local **sur l'ordinateur qui exécute le serveur**,
-   typiquement votre dossier synchronisé Nextcloud, par ex. :
-   ```
-   C:\Users\Marc\Nextcloud\Courses
-   ```
-3. Enregistrez, puis cliquez sur **💾 Sauver vers Nextcloud**.
+L'application est divisée en **trois colonnes** :
 
-Le titre de la liste n'est plus réglable dans les paramètres : c'est toujours le nom de la
-**liste enregistrée active** (🔖). Sans liste active, le titre par défaut est « Liste de courses ».
+| Colonne | Rôle | Petit nom |
+|:---:|---|:---:|
+| ⬅️ **Gauche** | Vos **recettes / paniers tout faits** à ajouter d'un double-clic | 🍝 Mini-listes |
+| ⬛ **Milieu** | **Le magasin** : tous vos produits, rangés par catégorie | 🏬 Le catalogue |
+| ➡️ **Droite** | Ce que vous regardez **maintenant** : votre liste de courses *ou* votre stock | 📋 La vue active |
 
-Le serveur écrit alors dans ce dossier :
+En **haut à gauche**, un petit menu déroulant indique **où vous êtes** :
+- **🏠 Réserve** → vous regardez votre **stock maison**
+- **🛒 Nom d'une liste** → vous préparez **une liste de courses**
+
+Cliquez dessus pour passer de l'un à l'autre. 🔀
+
+---
+
+## 🧠 Les 3 idées à comprendre
+
+### 🏬 1. Le magasin (colonne du milieu)
+
+C'est **votre catalogue** : la liste de **tout ce que vous pouvez acheter**, rangé par **catégories** repliables (Boissons ▸ Alcool ▸ Vins…).
+
+Pour chaque produit, vous voyez d'un coup d'œil : 🖼️ la **photo**, le **nom**, le **grammage** (ex. *500 g*), le **prix** (et même le **prix au kilo/litre** entre parenthèses 💰), le **logo du magasin**, et la **quantité**.
+
+- ✏️ **Cliquez sur un produit** pour ouvrir sa fiche et tout modifier (nom, prix, magasin, catégorie, photo, lien…).
+- 🔢 **La quantité se change directement** dans la ligne, sans rien ouvrir.
+
+### 🛒 2. Les listes de courses
+
+Une **liste de courses**, c'est ce que vous emportez au magasin. Vous en créez autant que vous voulez (« Courses de la semaine », « Apéro », « Pour Mamie »…).
+
+Quand une liste est ouverte (panneau de droite) :
+- Les produits sont **regroupés par magasin** 🏪, avec même les **horaires d'ouverture** (« *Ferme à 18h* », « *Ouvre demain à 8h* ») — et le **nom du magasin en vert s'il est ouvert, en rouge s'il est fermé** 🟢🔴.
+- En magasin, vous **cochez** ce que vous mettez dans le caddie ✅.
+- Une **estimation du montant total** vous évite les surprises à la caisse. 🧾
+
+### 🏠 3. La Réserve (votre stock maison)
+
+La **Réserve**, c'est **ce que vous avez dans vos placards**. 🧺
+
+Quand vous l'ouvrez (panneau de droite → « **En stock** »), vos produits sont rangés **par catégorie**, et chaque article peut :
+- 🛒 **être envoyé vers une liste de courses** d'un clic (« il me manque du café → hop, dans la liste ! ») ;
+- 📌 **être épinglé** pour rester toujours visible, même quand il tombe à zéro (parfait pour les essentiels qu'on ne veut jamais oublier) ;
+- ⚠️ **avoir un seuil d'alerte** : dès qu'il passe sous ce niveau, il s'affiche en **« stock bas »**.
+
+---
+
+## 🔄 La petite magie : les courses remplissent les placards
+
+Vous revenez du magasin ? Sur votre liste de courses, **cochez ce que vous avez acheté**, puis cliquez sur **« 📥 Retirer les articles pris »**.
+
+➡️ Les produits achetés **quittent la liste** *et* **viennent automatiquement gonfler votre Réserve**. Vos armoires sont à jour sans effort. 🪄
+
+---
+
+## 🍝 Les mini-listes (vos recettes toutes prêtes)
+
+À gauche, les **mini-listes** sont des **paniers réutilisables** : une recette (« Bolognaise »), un classique (« Petit-déjeuner »)…
+
+**Double-cliquez** sur une mini-liste pour **ajouter d'un coup tous ses ingrédients** à votre liste en cours. 🎉 Vous pouvez leur donner une **image**, une **couleur**, une **note**, et les **réorganiser** en les glissant.
+
+---
+
+## 🪄 Les petits plus qui font plaisir
+
+- 🔎 **Recherche intelligente** : tapez « porto » et vous trouvez aussi les produits **rangés dans la catégorie Porto**, même si le mot n'est pas dans leur nom.
+- 🔗 **Ajout depuis n'importe quel site** : un petit bouton « **Ajouter à ma liste** » (à glisser dans vos favoris) récupère **nom, prix et photo** depuis la page d'un produit — et **devine tout seul le bon magasin** (il fait même la différence entre `colruyt.be` et `colruyt.lu` 🇧🇪🇱🇺).
+- 🎨 **Catégories colorées** et rangées en arbre, avec des **puces différentes selon le niveau** pour s'y retrouver.
+- 🏪 **Fiches magasins complètes** : nom, site web, et **horaires jour par jour** (avec pause midi). Un bouton **📋 applique les mêmes horaires à toute la semaine**.
+- 👨‍👩‍👧 **À plusieurs, en direct** : toute la famille voit les mêmes listes **mises à jour automatiquement**. On voit **qui est connecté**, et on peut même **se laisser des petits messages** 💬.
+- 📱 **Sur téléphone**, l'écran se simplifie pour ne garder **que la liste de courses** — l'essentiel en magasin.
+- 🖼️ **Survolez une vignette** pour voir la **photo en grand**.
+
+---
+
+## 🚀 Une journée type
+
+1. 🍝 Double-clic sur la mini-liste **« Bolognaise »** → les ingrédients atterrissent dans ma liste « Courses de la semaine ».
+2. 🏠 Je jette un œil à ma **Réserve** : le café est en **⚠️ stock bas** → 🛒 je l'ajoute à ma liste.
+3. 🏪 Au magasin, j'ouvre la liste : tout est **trié par enseigne**, je **coche** au fur et à mesure ✅.
+4. 🏡 De retour, je clique **« Retirer les articles pris »** → ma liste se vide et **mes placards se remplissent** tout seuls. 🎈
+
+Et voilà ! 😎
+
+---
+---
+
+# 🔧 Pour les curieux : sous le capot
+
+> *La partie ci-dessus suffit pour utiliser l'appli. Ce qui suit s'adresse à celles et ceux qui veulent comprendre comment c'est fait — ou faire évoluer le code.*
+
+## 🧱 Vue d'ensemble
+
+Application **web auto-hébergée**, pensée pour un **hébergement mutualisé OVH**, sans dépendance externe :
+
+- **Backend** : **PHP 8** en *front-controller* (`index.php`), exposant une **API REST** (`/api/…`).
+- **Base de données** : **SQLite** (`data/courses.db`, via PDO) — un simple fichier, aucune base à administrer.
+- **Frontend** : **HTML/CSS/JavaScript** *vanilla* (zéro framework, zéro build) dans `public/`.
+- **Images** : stockées dans `data/images/`, déclinées en 3 tailles (pleine ≤ 512 px, `mini` 256 px, `thumb` 128 px) générées par **GD**.
+
+## 🗂️ Structure des fichiers
 
 ```
-Courses/
-├── Liste de courses.md     <- le fichier Markdown
-└── images/                 <- les images référencées par le .md
-    ├── xxxxxxxx.jpg
-    └── ...
+.
+├── index.php          ← contrôleur frontal : API + service des fichiers
+├── .htaccess          ← réécriture d'URL + service statique des images/JS/CSS
+├── lib/
+│   ├── db.php         ← connexion SQLite, schéma, fuseau horaire
+│   ├── helpers.php    ← logique métier (articles, listes, magasins, Markdown…)
+│   └── scrape.php     ← import depuis un lien produit (Open Graph / JSON-LD)
+├── public/            ← interface (index.html, app.js, style.css)
+├── data/
+│   ├── courses.db     ← toutes vos données (SQLite)
+│   ├── config.json    ← réglages
+│   └── images/        ← photos produits (+ vignettes)
+└── tools/             ← scripts ponctuels (redimensionnement d'images…)
 ```
 
-Nextcloud synchronise ensuite le tout vers le cloud.
+## 🧩 Le modèle de données (le point clé)
 
-### Lecture/écriture directe via WebDAV (recommandé si vous éditez aussi le `.md` ailleurs)
+Un **article** (`items`) n'a **pas** de quantité en propre : la quantité est stockée **par liste**, dans `list_item_state(list_id, item_id, quantity, checked)`.
 
-Si vous modifiez la liste sur un autre appareil (ex. l'app **Notes** sur Android), la copie locale
-synchronisée peut être **en retard** sur le cloud (surtout avec les « fichiers à la demande »).
-Dans ⚙️ Paramètres, section **WebDAV (Nextcloud)** :
+- La **liste n°0** = la **Réserve** (le stock maison).
+- Chaque **liste enregistrée** (`saved_lists`) a son propre `list_id`, et son contenu « figé » dans `saved_lists.data` (JSON).
 
-1. Cochez **« Lire / écrire le `.md` directement dans Nextcloud »**.
-2. **URL WebDAV** : `https://VOTRE-CLOUD/remote.php/dav/files/UTILISATEUR/`
-3. **Identifiant** + **mot de passe d'application** (à créer dans Nextcloud → Paramètres → Sécurité).
-4. **Tester la connexion**, puis Enregistrer.
+👉 Conséquence : **stock** et **listes de courses** sont des espaces de quantités **indépendants**. C'est ce qui rend possible « ajouter à une liste sans changer le stock » ou « remplir la Réserve après les courses ».
 
-L'appli lit alors les **articles cochés** (et **« Retirer les pris »**) et écrit **« Sauver »** directement
-dans le cloud (toujours la version à jour, sans dépendre de la synchro locale). Les chemins
-d'export configurés sont interprétés comme des chemins **dans Nextcloud** (la partie après
-« Nextcloud/ », ex. `Notes/Courses.md`).
+Tables principales : `items`, `stores`, `groups` (catégories, en arbre via `parent_id`), `saved_lists`, `mini_lists`, `list_item_state`, `users`, `messages`, `presence`.
 
-## Format du Markdown généré
+Colonnes notables sur `items` : `image`, `store_id`, `group_id`, `amount`/`unit` (grammage), `price`, `url`, **`pinned`** (épinglé dans la Réserve), **`stock_threshold`** (seuil d'alerte). Sur `stores` : `url`, `open_hours` (JSON des créneaux par jour).
 
-```markdown
-# Liste de courses
+## 🌐 Aperçu de l'API
 
-_Mis à jour le 04/06/2026 18:30:00_
+| Méthode & route | Rôle |
+|---|---|
+| `GET /api/state` | **Tout** (articles + magasins + catégories + mini-listes) en **un seul appel** |
+| `GET/POST /api/items`, `PUT/DELETE /api/items/{id}` | CRUD des articles |
+| `POST /api/items/{id}/add-to-list` | Ajouter un article à une liste de courses |
+| `POST /api/items/import-checked` | Retirer les articles cochés **et les verser dans la Réserve** |
+| `GET/POST /api/stores`, `/api/groups`, `/api/lists`, `/api/mini-lists` | Magasins, catégories, listes, mini-listes |
+| `GET /api/markdown` | Rendu de la vue de droite (liste de courses ou « En stock ») |
+| `POST /api/scrape` | Import d'un produit depuis un lien |
+| `/api/presence`, `/api/messages` | Présence et messagerie entre utilisateurs |
 
-- [ ] **Pommes** — Quantité : 3 — 🏪 Carrefour
-  ![Pommes](images/8f3a....jpg)
-- [x] **Lait** — Quantité : 2
-```
+## ⚙️ Choix techniques notables
 
-Le fichier final est **organisé par magasin** (une section `##` par enseigne),
-plus une section « Sans magasin ». L'ordre des magasins suit leur ordre de création ;
-l'ordre des articles dans chaque section suit l'ordre de la liste (glisser-déposer).
-Les images ne sont **pas** incluses dans le Markdown.
+- **Performance / anti-saturation** : sur mutualisé, le nombre de processus PHP simultanés est limité. Les **images, JS et CSS sont servis directement par Apache** (via `.htaccess`), et le **rafraîchissement automatique** regroupe ses requêtes dans `GET /api/state` (1 appel au lieu de 4) — pour éviter les erreurs **503**.
+- **Concurrence SQLite** : `PRAGMA busy_timeout` pour encaisser plusieurs utilisateurs simultanés ; journal en mode `DELETE` (le WAL est déconseillé sur les stockages réseau mutualisés).
+- **Fuseau horaire** : forcé à `Europe/Brussels` pour que les **horaires des magasins** et les horodatages soient justes même si le serveur est en UTC.
+- **Sécurité de base** : `data/.htaccess` interdit l'accès direct à la base et à la config ; seules les images de `data/images/` sont exposées.
 
-```markdown
-## 🏪 Colruyt
+## 📦 Installation
 
-- [ ] **Lait** — 2 × 1 L
-- [ ] **Pâtes** — Quantité : 1
-```
+Le déploiement sur OVH (envoi des fichiers, prérequis PHP, droits d'écriture, protection par mot de passe…) est décrit dans **[README-OVH.md](README-OVH.md)**.
 
-> Les **catégories** servent à organiser/retrouver les articles dans l'application ;
-> elles n'apparaissent pas dans le fichier final, qui est classé par magasin.
+---
 
-## Détails techniques
-
-- `server.js` — serveur HTTP + API REST + base SQLite (`data/courses.db`).
-- `public/` — interface (HTML / CSS / JS), aucune librairie externe.
-- `data/images/` — images stockées par le serveur.
-- `data/config.json` — chemin d'export et titre.
-- Port par défaut : **8080** (modifiable via la variable d'environnement `PORT`).
+*Bonnes courses ! 🛒💚*
